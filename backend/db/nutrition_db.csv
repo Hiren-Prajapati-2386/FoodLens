@@ -1,0 +1,22 @@
+food_name,serving_size,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,sugar_g,sodium_mg,source_website
+Aloo_matar_sabzi,100 g,120,3.5,18,4,3,3,250,snapcalorie.com / tarladalal.com / nutribit.app
+biryani,100 g,180,6,24,6,1.5,2,380,arise-app.com / clearcals.com / nutriscan.app
+butter_naan,1 piece (~90 g),280,7,40,9,1.5,3,460,snapcalorie.com / clearcals.com / nutribit.app
+chai,1 cup (150 ml),90,3,12,3,0,10,40,arise-app.com / fittrackai.in
+chole_bhature,100 g,270,9,38,9,5,4,480,hitungkalori.com / snapcalorie.com / tarladalal.com
+dal_makhani,100 g,130,6,14,6,3.5,2,320,clearcals.com / snapcalorie.com / mynetdiary.com
+dhokla,100 g,160,5,24,4,2.5,3,300,snapcalorie.com / aceblend.com / tarladalal.com
+dosa,1 piece (~80 g),150,3.5,24,4,1,1,200,fittrackai.in / clearcals.com / foodglad.com
+Gulab_jamun,1 piece (~40 g),150,2,22,6,0.3,18,40,yourtrainer.in / alphacoach.app / foodglad.com
+idli,1 piece (~40 g),55,2,11,0.3,0.5,0.5,120,nutriscan.app / clearcals.com / foodnutrify.com
+jalebi,100 g,380,3,60,14,0.5,45,40,scribd.com (South Indian Food Calorie Chart) / alphacoach.app
+kadai_subzi,100 g,130,3,12,8,3,4,300,fittrackai.in / snapcalorie.com (mixed veg curry estimate)
+paani_puri,1 plate / 6 pcs (~150 g),280,5,40,11,3,5,500,yourtrainer.in
+pakode,100 g,320,7,28,20,3,3,380,fittrackai.in / dietghar.com (pakora/fritter estimate)
+pav_bhaji,100 g,140,3,17,6.5,2,3,260,yourtrainer.in / anuvaad.org.in
+pizza,100 g,270,11,33,10,2,3.5,600,USDA-style generic estimate (cheese/veg pizza)
+Poha,100 g,130,3,27,3.5,2,2,300,vasudhafoods.in / mealawe.com / asmitaorganicfarm.com
+pulao,100 g,150,3,22,5,1.5,1.5,280,foodglad.com / fittrackai.in
+Roti,1 piece (~40 g),100,3,18,2,3,0.5,150,yourtrainer.in / rotimatic.com / fittrackai.in
+samosa,1 piece (~50 g),230,4,26,12,2,2,300,yourtrainer.in / foodglad.com
+Vada_pav,1 piece (~110 g),290,6,38,13,3,4,480,yourtrainer.in
