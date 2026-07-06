@@ -1,6 +1,7 @@
 import base64
 import io
 
+import requests as http_requests
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -48,6 +49,17 @@ class FoodQuantity(BaseModel):
 class NutritionRequest(BaseModel):
     """Input to /nutrition — list of food+quantity pairs."""
     items: list[FoodQuantity]
+
+
+class ImageUrlRequest(BaseModel):
+    """Input to /detect_classify_url — image URL to download server-side."""
+    url: str
+
+
+class SuggestionsRequest(BaseModel):
+    """Input to /suggestions — nutrition data to generate AI advice from."""
+    items: list[dict]
+    total: dict
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -168,7 +180,42 @@ async def detect_classify(file: UploadFile = File(...)):
     annotated_image = draw_custom_boxes_on_image(image, classifications)
 
     return {
-        "detections": classifications,          # [{image_id, food_name, confidence, bbox}]
+        "detections": classifications,
+        "annotated_image": pil_to_base64(annotated_image),
+        "total_items": len(classifications),
+    }
+
+
+@app.post("/detect_classify_url")
+def detect_classify_url(req: ImageUrlRequest):
+    """
+    Same as /detect_classify but accepts a JSON {"url": "..."} body.
+    The image is downloaded server-side so browser CORS is never an issue.
+    """
+    try:
+        resp = http_requests.get(req.url, timeout=15)
+        resp.raise_for_status()
+        image = Image.open(io.BytesIO(resp.content)).convert("RGB")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not fetch image from URL: {e}")
+
+    try:
+        _, crop_list = detect_and_crop(image)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Detection failed: {e}")
+
+    if not crop_list:
+        raise HTTPException(status_code=422, detail="No food items detected. Try a clearer photo.")
+
+    try:
+        classifications = classify(crop_list)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Classification failed: {e}")
+
+    annotated_image = draw_custom_boxes_on_image(image, classifications)
+
+    return {
+        "detections": classifications,
         "annotated_image": pil_to_base64(annotated_image),
         "total_items": len(classifications),
     }
@@ -209,14 +256,24 @@ def nutrition(request: NutritionRequest):
 
     total = compute_totals(nutrition_list)
 
-    # AI suggestions temporarily disabled (re-enable when Gemini quota is available)
-    suggestions = ""
-
     return {
         "items": nutrition_list,
         "total": total,
-        "suggestions": suggestions,
     }
+
+
+@app.post("/suggestions")
+def suggestions(req: SuggestionsRequest):
+    """
+    Separate AI suggestions endpoint — call this AFTER /nutrition returns.
+    This may take a few seconds (HuggingFace inference), so the frontend
+    calls it independently and updates the UI when it responds.
+    """
+    try:
+        text = get_suggestions(req.items, req.total)
+        return {"suggestions": text}
+    except Exception as e:
+        return {"suggestions": f"AI suggestions unavailable: {e}"}
 
 
 # ── Utility / test endpoints ───────────────────────────────────────────────────
