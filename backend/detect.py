@@ -16,7 +16,7 @@ def detect_food(image):
         results         : YOLO Results object
     """
 
-    results = model(image, conf=0.3)
+    results = model(image, conf=0.1)
 
     plotted = results[0].plot()
 

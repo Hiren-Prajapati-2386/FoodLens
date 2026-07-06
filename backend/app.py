@@ -52,11 +52,53 @@ class NutritionRequest(BaseModel):
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
+from PIL import ImageDraw, ImageFont
+
 def pil_to_base64(img: Image.Image) -> str:
     """Convert a PIL image to a base64-encoded PNG string."""
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode("utf-8")
+
+
+def draw_custom_boxes_on_image(image: Image.Image, classifications: list[dict]) -> Image.Image:
+    """Draw custom neon bounding boxes with food labels & confidences on the image."""
+    drawn_img = image.copy()
+    draw = ImageDraw.Draw(drawn_img)
+    
+    # Try to load Arial font for clear text, fallback to default
+    try:
+        font = ImageFont.truetype("arial.ttf", 14)
+    except IOError:
+        font = ImageFont.load_default()
+        
+    for item in classifications:
+        bbox = item["bbox"]
+        food_name = item["food_name"].replace("_", " ").title()
+        conf = f"{int(item['confidence'] * 100)}%"
+        
+        x1, y1, x2, y2 = bbox
+        
+        # Premium neon blue color scheme
+        box_color = "#0047FF"
+        text_bg_color = "#0047FF"
+        text_color = "#FFFFFF"
+        
+        # 1. Draw bounding box rectangle
+        draw.rectangle([x1, y1, x2, y2], outline=box_color, width=4)
+        
+        # 2. Draw tag block at top left
+        label_text = f"{food_name}\n{conf}"
+        try:
+            l, t, r, b = draw.textbbox((x1 + 6, y1 + 6), label_text, font=font)
+            banner_coords = [x1, y1, r + 8, b + 8]
+        except AttributeError:
+            banner_coords = [x1, y1, x1 + 100, y1 + 35]
+            
+        draw.rectangle(banner_coords, fill=text_bg_color)
+        draw.text((x1 + 6, y1 + 4), label_text, fill=text_color, font=font)
+        
+    return drawn_img
 
 
 def read_upload(file: UploadFile) -> Image.Image:
@@ -106,7 +148,7 @@ async def detect_classify(file: UploadFile = File(...)):
 
     # Step 1 — YOLO
     try:
-        annotated_image, crop_list = detect_and_crop(image)
+        _, crop_list = detect_and_crop(image)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Detection failed: {e}")
 
@@ -121,6 +163,9 @@ async def detect_classify(file: UploadFile = File(...)):
         classifications = classify(crop_list)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Classification failed: {e}")
+
+    # Step 3 — Draw custom boxes with actual food name labels
+    annotated_image = draw_custom_boxes_on_image(image, classifications)
 
     return {
         "detections": classifications,          # [{image_id, food_name, confidence, bbox}]
@@ -164,11 +209,8 @@ def nutrition(request: NutritionRequest):
 
     total = compute_totals(nutrition_list)
 
-    # Gemini dietary suggestions
-    try:
-        suggestions = get_suggestions(nutrition_list, total)
-    except Exception as e:
-        suggestions = f"AI suggestions temporarily unavailable. ({e})"
+    # AI suggestions temporarily disabled (re-enable when Gemini quota is available)
+    suggestions = ""
 
     return {
         "items": nutrition_list,

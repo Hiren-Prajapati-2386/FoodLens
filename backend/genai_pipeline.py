@@ -1,32 +1,34 @@
-
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langchain_core.messages import HumanMessage, SystemMessage
 
 _ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=_ENV_PATH, override=True)
-
 
 _llm = None
 
 def _get_llm():
     global _llm
     if _llm is None:
-        api_key = os.getenv("GOOGLE_API_KEY")
+        api_key = os.getenv("HF_TOKEN")
         if not api_key:
-            raise ValueError(
-                "GOOGLE_API_KEY not found. Add it to your .env file."
-            )
-        _llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash-lite",
-            google_api_key=api_key,
+            raise ValueError("HF_TOKEN not found. Add it to your .env file.")
+            
+        # Swapped to Qwen 2.5: Completely open, no license approvals needed, highly accurate
+        llm_endpoint = HuggingFaceEndpoint(
+            repo_id="Qwen/Qwen2.5-7B-Instruct",
+            huggingfacehub_api_token=api_key,
             temperature=0.7,
+            timeout=10.0,
+            max_new_tokens=256 # Keeps token consumption small for development
         )
+        
+        _llm = ChatHuggingFace(llm=llm_endpoint)
+        
     return _llm
 
-# ── System prompt (food + diet expert persona) ────────────────────────────────
 SYSTEM_PROMPT = """
 You are FoodLens AI — an expert Indian food nutritionist and certified diet advisor 
 with 15 years of experience helping people eat healthier.
@@ -37,27 +39,13 @@ actionable, friendly suggestions in simple English.
 Rules you MUST follow:
 1. NEVER invent or change any nutrition numbers — only use the exact numbers given to you.
 2. Identify macro imbalances (e.g. low protein, high fat, too many carbs, high sodium).
-3. Give specific food suggestions to counter the imbalance 
-   (e.g. "add a bowl of dal or paneer to boost protein").
+3. Give specific food suggestions to counter the imbalance (e.g. "add a bowl of dal or paneer to boost protein").
 4. If the plate has two or more oily/fried foods, flag it clearly and suggest lighter alternatives.
 5. Keep each suggestion to 1–2 sentences max. Be warm, not preachy.
-6. End with one overall rating: "Balanced Meal 🟢", "Moderate Meal 🟡", or "Heavy Meal 🔴"
-   based on calorie count and macro balance.
+6. End with one overall rating: "Balanced Meal 🟢", "Moderate Meal 🟡", or "Heavy Meal 🔴" based on calorie count and macro balance.
 """
 
-
 def _build_user_message(nutrition_list: list[dict], total: dict) -> str:
-    """
-    Build the user-facing message from the nutrition data.
-    
-    Args:
-        nutrition_list: list of per-food dicts from fetch_nutrition()
-            e.g. [{"food_name": "samosa", "calories_kcal": 230, "protein_g": 4, ...}]
-        total: aggregated totals dict
-    
-    Returns:
-        formatted string for the LLM
-    """
     lines = ["Here is the nutrition breakdown of the user's plate:\n"]
 
     for item in nutrition_list:
@@ -84,32 +72,14 @@ def _build_user_message(nutrition_list: list[dict], total: dict) -> str:
         f"Sodium: {total.get('sodium_mg', 0)}mg"
     )
 
-    lines.append(
-        "\nPlease give 3–4 short dietary suggestions to improve this meal, "
-        "and rate the meal at the end."
-    )
-
+    lines.append("\nPlease give 3–4 short dietary suggestions to improve this meal, and rate the meal at the end.")
     return "\n".join(lines)
 
-
 def get_suggestions(nutrition_list: list[dict], total: dict) -> str:
-
-    """
-    Main function — call this from app.py after nutrition lookup.
-
-    Args:
-        nutrition_list: list of per-food nutrition dicts
-        total: aggregated nutrition totals for the whole plate
-
-    Returns:
-        suggestion_text: string with dietary advice from Gemini
-    """
-    
     if not nutrition_list:
         return "No food detected on the plate. Please upload a clearer image."
 
     user_message = _build_user_message(nutrition_list, total)
-
     messages = [
         SystemMessage(content=SYSTEM_PROMPT),
         HumanMessage(content=user_message),
@@ -118,8 +88,6 @@ def get_suggestions(nutrition_list: list[dict], total: dict) -> str:
     response = _get_llm().invoke(messages)
     return response.content
 
-
-# ── Quick test (run directly: python -m backend.genai_pipeline) ───────────────
 if __name__ == "__main__":
     sample_nutrition = [
         {
