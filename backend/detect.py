@@ -33,11 +33,15 @@ def crop_image(image, results):
         results: YOLO Results
 
     Returns:
-        List[PIL.Image]
+        [
+            {
+                "image": PIL.Image,
+                "bbox": [x1,y1,x2,y2]
+            },
+        ]
     """
 
     img = np.array(image)
-
     img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
 
     crops = []
@@ -47,24 +51,16 @@ def crop_image(image, results):
         x1, y1, x2, y2 = map(int, box)
 
         crop = img[y1:y2, x1:x2]
-
         crop = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
 
-        crops.append(Image.fromarray(crop))
+        crops.append({
+            "image": Image.fromarray(crop),
+            "bbox": [x1, y1, x2, y2]
+        })
 
     return crops
 
 def detect_and_crop(image):
-    """
-    Complete pipeline
-
-    Args:
-        image: PIL.Image
-
-    Returns:
-        annotated_image
-        crop_list
-    """
 
     annotated_image, results = detect_food(image)
 
