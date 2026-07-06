@@ -68,11 +68,3 @@ def classify(crop_list):
 
     return results
 
-
-image = Image.open("sampleData/test.jpeg").convert("RGB")
-
-_, crop_list = detect_and_crop(image)
-
-predictions = classify(crop_list)
-
-print(predictions)

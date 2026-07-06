@@ -123,5 +123,3 @@ def fetch_nutrition(food_name, quantity=None):
 
         )
     return result
-
-print(fetch_nutrition("chai", 2))
