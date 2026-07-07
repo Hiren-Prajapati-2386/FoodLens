@@ -7,7 +7,7 @@
 <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white"/>
 <img src="https://img.shields.io/badge/LangChain-Qwen2.5-00A67E?style=for-the-badge"/>
 
-# 🍽️ FoodLens — AI-Powered Indian Food Nutrition Analyser
+# 🍽️ FoodLens :- AI-Powered Indian Food Nutrition Analyser
 
 > Upload a photo of your Indian thali or plate → FoodLens detects every food item, classifies it, and instantly returns detailed nutrition facts with personalised AI dietary advice.
 
@@ -27,7 +27,7 @@
 
 ---
 
-## 🧠 Pre-trained Models on Hugging Face
+## 🧠 Access My train Models on Hugging Face
 
 | Model | Architecture | Task | Link |
 |-------|-------------|------|------|
@@ -163,8 +163,6 @@ transforms = [
 | **Test F1 Score** | **98.03%** |
 | Test Loss | 0.0917 |
 
-> 🏆 **98% accuracy on unseen test data** — achieved with only 15 epochs of fine-tuning on a pretrained ViT backbone.
-
 ---
 
 ### Model 2 — YOLOv8 Food Region Detector
@@ -221,8 +219,6 @@ transforms = [
 | **Recall** | **84.34%** |
 | Validation images | 362 |
 | Validation instances | 1,219 |
-
-> 🏆 **90.77% mAP@50** on food region detection — trained in under 30 minutes on a free Colab T4 GPU.
 
 ---
 
@@ -287,7 +283,7 @@ FoodLens/
 ├── models/
 │   ├── Indian_Food_ViT_Model/      # Fine-tuned ViT weights (local copy)
 │   └── yolo-object-detect/
-│       └── best.pt                 # Best YOLOv8 checkpoint
+│       └── best.pt                 
 │
 ├── notebooks/
 │   ├── 01_vit_model_train.ipynb    # ViT training (Google Colab)
@@ -295,8 +291,8 @@ FoodLens/
 │   ├── yolo_model_train.ipynb      # YOLOv8 training (Google Colab)
 │   └── dataset_spliting.ipynb      # Train/val/test split utility
 │
-├── Images/                         # App screenshots for README
-├── .env                            # API keys (HF_TOKEN, DB credentials)
+├── Images/                         
+├── .env                           
 ├── .gitignore
 └── README.md
 ```
@@ -340,47 +336,6 @@ CREATE TABLE IF NOT EXISTS nutrition (
 | `POST` | `/detect` | Multipart image | Annotated image + raw bboxes (utility) |
 | `POST` | `/classify` | Multipart image | Classifications only (utility) |
 
-### Example `/detect_classify` Response
-```json
-{
-  "detections": [
-    { "image_id": 0, "food_name": "dal_makhani", "confidence": 0.9934, "bbox": [100, 80, 310, 280] },
-    { "image_id": 1, "food_name": "roti",         "confidence": 0.9901, "bbox": [340, 150, 560, 380] },
-    { "image_id": 2, "food_name": "butter_naan",  "confidence": 0.9876, "bbox": [580, 90,  820, 350] }
-  ],
-  "annotated_image": "<base64 PNG string>",
-  "total_items": 3
-}
-```
-
-### Example `/nutrition` Response
-```json
-{
-  "items": [
-    {
-      "food_name": "roti",
-      "serving": "3.0 x 1 piece (~40 g)",
-      "calories_kcal": 300.0,
-      "protein_g": 9.0,
-      "carbs_g": 54.0,
-      "fat_g": 6.0,
-      "fiber_g": 9.0,
-      "sugar_g": 1.5,
-      "sodium_mg": 450.0
-    }
-  ],
-  "total": {
-    "calories_kcal": 865.8,
-    "protein_g": 23.2,
-    "carbs_g": 134.7,
-    "fat_g": 24.3,
-    "fiber_g": 12.1,
-    "sodium_mg": 1382.2
-  }
-}
-```
-
----
 
 ## 🤖 GenAI Pipeline
 
@@ -401,23 +356,7 @@ Rules:
   4. If two or more fried foods are detected, flag it clearly.
   5. End with: "Balanced Meal 🟢" | "Moderate Meal 🟡" | "Heavy Meal 🔴"
 """
-
-llm = ChatHuggingFace(
-    llm=HuggingFaceEndpoint(
-        repo_id="Qwen/Qwen2.5-7B-Instruct",
-        temperature=0.7,
-        max_new_tokens=256
-    )
-)
-
-def get_suggestions(nutrition_list, total):
-    user_msg = _build_user_message(nutrition_list, total)
-    response = llm.invoke([SystemMessage(SYSTEM_PROMPT), HumanMessage(user_msg)])
-    return response.content
 ```
-
-**Design decision**: `/suggestions` is a **completely separate endpoint** from `/nutrition`. The frontend fires it independently after the nutrition table is already visible, so users see results instantly while AI advice loads in the background — no blocking wait.
-
 ---
 
 ## 🚀 Getting Started
@@ -493,20 +432,6 @@ python -m http.server 5500
 
 ---
 
-## 📈 Results Summary
-
-| Component | Metric | Score |
-|-----------|--------|-------|
-| ViT Classifier | Test Accuracy | **98.05%** |
-| ViT Classifier | Test F1 Score | **98.03%** |
-| ViT Classifier | Test Precision | **98.08%** |
-| YOLOv8 Detector | mAP@50 | **90.77%** |
-| YOLOv8 Detector | mAP@50-95 | **69.79%** |
-| YOLOv8 Detector | Precision | **84.42%** |
-| YOLOv8 Detector | Recall | **84.34%** |
-
----
-
 ## 🔮 Future Work
 
 - [ ] Expand dataset to 100+ Indian food classes
@@ -523,6 +448,7 @@ python -m http.server 5500
 
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Hiren2386-FFD21E?style=flat-square)](https://huggingface.co/Hiren2386)
 [![GitHub](https://img.shields.io/badge/GitHub-Hiren2386-181717?style=flat-square&logo=github)](https://github.com/Hiren2386)
+[![Website](https://img.shields.io/badge/Portfolio-Website-brightgreen?style=for-the-badge)](https://hirenportfolio-six.vercel.app)
 
 ---
 
